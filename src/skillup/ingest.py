@@ -4,7 +4,7 @@ Uso:  uv run python -m skillup.ingest            (salta se l'indice c'è già)
       uv run python -m skillup.ingest --forza    (cancella e rifà)
 
       Questa è la prima fase del RAG PREPARARE I DATI (Fatta una sola volta)
-      pagine → chunk → vettori → database 
+      pagine → chunk → vettori → database
 """
 
 import argparse
@@ -23,7 +23,9 @@ from skillup.db import Sessione, init_db
 from skillup.log import configura_log, traccia
 from skillup.models import Chunk
 
-MAX_CARATTERI = 2500  # un paragrafo più lungo si divide, ma mai dentro un blocco di codice
+MAX_CARATTERI = (
+    2500  # un paragrafo più lungo si divide, ma mai dentro un blocco di codice
+)
 MIN_CARATTERI = 40  # pezzi più corti (un titolo da solo) non servono
 LOTTO = 32  # quanti testi per chiamata di embedding
 
@@ -161,10 +163,14 @@ def prepara(cartella: Path) -> list[dict[str, Any]]:
 
 def testo_da_indicizzare(r: dict[str, Any]) -> str:
     # nomic-embed-text vuole il prefisso «search_document:» per i documenti
-    return f"search_document: {r['corso']} › {r['pagina']} › {r['titolo']}\n\n{r['testo']}"
+    return (
+        f"search_document: {r['corso']} › {r['pagina']} › {r['titolo']}\n\n{r['testo']}"
+    )
 
 
-async def indicizza(cartella: Path, forza: bool = False, corsi: set[str] | None = None) -> int:
+async def indicizza(
+    cartella: Path, forza: bool = False, corsi: set[str] | None = None
+) -> int:
     """Indicizza le pagine che mancano. Una pagina alla volta: se interrompi, riparte da lì."""
     await init_db()
     async with Sessione() as s:
@@ -177,16 +183,25 @@ async def indicizza(cartella: Path, forza: bool = False, corsi: set[str] | None 
             if r["file"] not in gia_fatti and (not corsi or r["corso_id"] in corsi):
                 per_file.setdefault(r["file"], []).append(r)
         totale = sum(len(g) for g in per_file.values())
-        traccia("ingest.inizio", pagine_presenti=len(gia_fatti), pagine=len(per_file), chunk=totale)
+        traccia(
+            "ingest.inizio",
+            pagine_presenti=len(gia_fatti),
+            pagine=len(per_file),
+            chunk=totale,
+        )
         fatti = 0
         for n, gruppo in enumerate(per_file.values(), start=1):
             for i in range(0, len(gruppo), LOTTO):
                 lotto = gruppo[i : i + LOTTO]
                 vettori = await llm.embed([testo_da_indicizzare(r) for r in lotto])
-                s.add_all(Chunk(**r, embedding=v) for r, v in zip(lotto, vettori, strict=True))
+                s.add_all(
+                    Chunk(**r, embedding=v) for r, v in zip(lotto, vettori, strict=True)
+                )
             await s.commit()  # pagina salvata: è il punto da cui si riparte
             fatti += len(gruppo)
-            traccia("ingest.pagina", pagina=n, di=len(per_file), chunk=fatti, totale=totale)
+            traccia(
+                "ingest.pagina", pagina=n, di=len(per_file), chunk=fatti, totale=totale
+            )
         presenti = await s.scalar(select(func.count()).select_from(Chunk)) or 0
         return int(presenti)
 
@@ -195,8 +210,12 @@ def main() -> None:
     configura_log()
     parser = argparse.ArgumentParser(description="Indicizza il materiale dei corsi")
     parser.add_argument("--cartella", type=Path, default=settings.materiale_dir)
-    parser.add_argument("--forza", action="store_true", help="cancella l'indice e lo rifà")
-    parser.add_argument("--corsi", default=settings.corsi, help="es. 02_docker-devops,03_...")
+    parser.add_argument(
+        "--forza", action="store_true", help="cancella l'indice e lo rifà"
+    )
+    parser.add_argument(
+        "--corsi", default=settings.corsi, help="es. 02_docker-devops,03_..."
+    )
     args = parser.parse_args()
     corsi = {c.strip() for c in args.corsi.split(",") if c.strip()} or None
     n = asyncio.run(indicizza(args.cartella, args.forza, corsi))

@@ -9,7 +9,11 @@ from skillup.schemas import PassoPiano, PianoProposto
 
 
 def _chiamata(nome: str, argomenti: str = '{"query": "docker"}') -> dict[str, Any]:
-    return {"id": "c1", "type": "function", "function": {"name": nome, "arguments": argomenti}}
+    return {
+        "id": "c1",
+        "type": "function",
+        "function": {"name": nome, "arguments": argomenti},
+    }
 
 
 @pytest.fixture
@@ -24,12 +28,16 @@ def finto(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
             obiettivo="o",
             passi=[
                 PassoPiano(ordine=1, titolo="vero", link="https://x/vero", perche="p"),
-                PassoPiano(ordine=2, titolo="inventato", link="https://x/finto", perche="p"),
+                PassoPiano(
+                    ordine=2, titolo="inventato", link="https://x/finto", perche="p"
+                ),
             ],
         )
 
     async def cerca_pagine(_: Any, **__: Any) -> list[dict[str, str]]:
-        return [{"pagina": "P", "sezione": "S", "link": "https://x/vero", "estratto": "e"}]
+        return [
+            {"pagina": "P", "sezione": "S", "link": "https://x/vero", "estratto": "e"}
+        ]
 
     async def corsi(_: Any) -> list[str]:
         return ["99_corso-inventato"]
@@ -43,14 +51,18 @@ def finto(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
 
 
 async def test_si_ferma_al_limite_di_passi(finto: dict[str, Any]) -> None:
-    finto["risposte"] = [{"role": "assistant", "tool_calls": [_chiamata("cerca_pagine")]}] * 3
+    finto["risposte"] = [
+        {"role": "assistant", "tool_calls": [_chiamata("cerca_pagine")]}
+    ] * 3
     esito = await agent.pianifica(None, "docker", max_passi=1)  # type: ignore[arg-type]
     assert esito.motivo == "limite_passi" and esito.piano is None
 
 
 async def test_si_ferma_quando_finisce_il_budget(finto: dict[str, Any]) -> None:
     finto["token"] = 999
-    finto["risposte"] = [{"role": "assistant", "tool_calls": [_chiamata("cerca_pagine")]}]
+    finto["risposte"] = [
+        {"role": "assistant", "tool_calls": [_chiamata("cerca_pagine")]}
+    ]
     esito = await agent.pianifica(None, "docker", budget=500)  # type: ignore[arg-type]
     assert esito.motivo == "budget"
 

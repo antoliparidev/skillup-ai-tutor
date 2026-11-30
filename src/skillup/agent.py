@@ -29,7 +29,9 @@ Risultato = list[dict[str, str]]
 # --- gli strumenti (sola lettura) --------------------------------------------------------
 
 
-async def cerca_pagine(s: AsyncSession, query: str, corso_id: str | None = None) -> Risultato:
+async def cerca_pagine(
+    s: AsyncSession, query: str, corso_id: str | None = None
+) -> Risultato:
     passaggi = await cerca(s, query, corso_id)
     return [
         {
@@ -68,7 +70,10 @@ SCHEMI_STRUMENTI: list[dict[str, Any]] = [
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "query": {"type": "string", "description": "l'argomento da cercare"},
+                    "query": {
+                        "type": "string",
+                        "description": "l'argomento da cercare",
+                    },
                     "corso_id": {
                         "type": "string",
                         "description": "facoltativo, es. 02_docker-devops",
@@ -104,7 +109,9 @@ class EsitoAgente:
     traccia: list[dict[str, Any]] = field(default_factory=list)
 
 
-async def _esegui(s: AsyncSession, chiamata: dict[str, Any], link_visti: set[str]) -> str:
+async def _esegui(
+    s: AsyncSession, chiamata: dict[str, Any], link_visti: set[str]
+) -> str:
     nome = chiamata["function"]["name"]
     if nome not in STRUMENTI:
         return json.dumps({"errore": f"strumento non permesso: {nome}"})
@@ -133,7 +140,10 @@ async def pianifica(
     corsi = ", ".join(await corsi_disponibili(s))
     messaggi: list[dict[str, Any]] = [
         {"role": "system", "content": prompt("piano")},
-        {"role": "user", "content": f"Corsi disponibili: {corsi}\n\nOBIETTIVO: {obiettivo}"},
+        {
+            "role": "user",
+            "content": f"Corsi disponibili: {corsi}\n\nOBIETTIVO: {obiettivo}",
+        },
     ]
     link_visti: set[str] = set()
     token = 0
@@ -173,6 +183,8 @@ async def pianifica(
 
         for c in chiamate:
             risultato = await _esegui(s, c, link_visti)
-            messaggi.append({"role": "tool", "tool_call_id": c["id"], "content": risultato})
+            messaggi.append(
+                {"role": "tool", "tool_call_id": c["id"], "content": risultato}
+            )
 
     return EsitoAgente("limite_passi", None, max_passi, token, passi)

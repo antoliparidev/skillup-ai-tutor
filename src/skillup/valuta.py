@@ -58,18 +58,26 @@ async def valuta(casi: list[dict[str, Any]]) -> dict[str, Any]:
                 if r.non_lo_so:
                     riga["voto"], riga["motivo"] = 0.0, "ha detto non lo so"
                 else:
-                    g = await giudica(caso["domanda"], caso["risposta_attesa"], r.risposta)
+                    g = await giudica(
+                        caso["domanda"], caso["risposta_attesa"], r.risposta
+                    )
                     riga["voto"], riga["motivo"] = g.voto, g.motivo
             riga["risposta"] = r.risposta
             dettagli.append(riga)
-            print(f"{caso['id']}: {json.dumps({k: v for k, v in riga.items() if k != 'risposta'})}")
+            print(
+                f"{caso['id']}: {json.dumps({k: v for k, v in riga.items() if k != 'risposta'})}"
+            )
 
     dentro = [d for d in dettagli if not d["fuori_perimetro"]]
     metriche = {
         "casi": len(dettagli),
-        "recall_at_5": round(mean(d["recall_at_5"] for d in dentro), 3) if dentro else None,
+        "recall_at_5": round(mean(d["recall_at_5"] for d in dentro), 3)
+        if dentro
+        else None,
         "voto_giudice": round(mean(d["voto"] for d in dentro), 3) if dentro else None,
-        "accuratezza_non_lo_so": round(mean(d["non_lo_so_corretto"] for d in dettagli), 3),
+        "accuratezza_non_lo_so": round(
+            mean(d["non_lo_so_corretto"] for d in dettagli), 3
+        ),
         "latenza_media_ms": round(mean(d["ms"] for d in dettagli)),
     }
     return {"metriche": metriche, "dettagli": dettagli}
@@ -106,7 +114,9 @@ def main() -> None:
     p = argparse.ArgumentParser(description="Misura la qualità di SkillUp AI Tutor")
     p.add_argument("--golden", type=Path)
     p.add_argument("--out", type=Path, required=True)
-    p.add_argument("--soglie", type=Path, help="se c'è, sotto soglia esce con errore (gate)")
+    p.add_argument(
+        "--soglie", type=Path, help="se c'è, sotto soglia esce con errore (gate)"
+    )
     p.add_argument("--taratura", type=Path, help="file con i tuoi voti, da confrontare")
     args = p.parse_args()
 
@@ -116,7 +126,9 @@ def main() -> None:
 
     risultato = asyncio.run(valuta(leggi_jsonl(args.golden)))
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(risultato, ensure_ascii=False, indent=2), encoding="utf-8")
+    args.out.write_text(
+        json.dumps(risultato, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     print(json.dumps(risultato["metriche"], indent=2))
 
     if args.soglie:

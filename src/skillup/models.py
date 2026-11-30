@@ -20,7 +20,9 @@ class Chunk(Base):
     __tablename__ = "chunks"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    corso_id: Mapped[str] = mapped_column(String(100), index=True)  # es. 02_docker-devops
+    corso_id: Mapped[str] = mapped_column(
+        String(100), index=True
+    )  # es. 02_docker-devops
     corso: Mapped[str] = mapped_column(String(300))
     sezione: Mapped[str] = mapped_column(String(300))
     pagina: Mapped[str] = mapped_column(String(300))
@@ -51,4 +53,6 @@ class Piano(Base):
     stato: Mapped[str] = mapped_column(String(20))  # proposto | approvato | fallito
     motivo_fine: Mapped[str] = mapped_column(String(30))
     contenuto: Mapped[dict[str, Any]] = mapped_column(JSON)
-    creato: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    creato: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )

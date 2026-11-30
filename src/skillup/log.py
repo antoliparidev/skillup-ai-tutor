@@ -8,9 +8,13 @@ logger = logging.getLogger("skillup")
 
 
 def traccia(evento: str, **campi: Any) -> None:
-    logger.info(json.dumps({"evento": evento, **campi}, ensure_ascii=False, default=str))
+    logger.info(
+        json.dumps({"evento": evento, **campi}, ensure_ascii=False, default=str)
+    )
 
 
 def configura_log() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    logging.getLogger("httpx").setLevel(logging.WARNING)  # una riga per chiamata è rumore
+    logging.getLogger("httpx").setLevel(
+        logging.WARNING
+    )  # una riga per chiamata è rumore

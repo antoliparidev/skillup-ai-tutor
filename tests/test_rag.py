@@ -42,7 +42,9 @@ def finto(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     return stato
 
 
-async def test_sotto_soglia_non_lo_so_senza_chiamare_il_modello(finto: dict[str, Any]) -> None:
+async def test_sotto_soglia_non_lo_so_senza_chiamare_il_modello(
+    finto: dict[str, Any],
+) -> None:
     finto["passaggi"] = [_passaggio(1, 0.1)]
     r = await rag.rispondi(None, "chi ha vinto lo scudetto?")  # type: ignore[arg-type]
     assert r.non_lo_so and r.fonti == []
@@ -52,7 +54,9 @@ async def test_sotto_soglia_non_lo_so_senza_chiamare_il_modello(finto: dict[str,
 async def test_le_fonti_le_costruisce_il_codice(finto: dict[str, Any]) -> None:
     finto["passaggi"] = [_passaggio(1, 0.9), _passaggio(2, 0.8)]
     # il modello cita il passaggio 2 e un passaggio 7 che non esiste
-    finto["risposta"] = RispostaModello(risposta="ok", fonti_usate=[2, 7], non_lo_so=False)
+    finto["risposta"] = RispostaModello(
+        risposta="ok", fonti_usate=[2, 7], non_lo_so=False
+    )
     r = await rag.rispondi(None, "domanda")  # type: ignore[arg-type]
     assert not r.non_lo_so
     assert [f.link for f in r.fonti] == ["https://x/2"]
@@ -60,6 +64,8 @@ async def test_le_fonti_le_costruisce_il_codice(finto: dict[str, Any]) -> None:
 
 async def test_risposta_senza_fonti_diventa_non_lo_so(finto: dict[str, Any]) -> None:
     finto["passaggi"] = [_passaggio(1, 0.9)]
-    finto["risposta"] = RispostaModello(risposta="inventata", fonti_usate=[], non_lo_so=False)
+    finto["risposta"] = RispostaModello(
+        risposta="inventata", fonti_usate=[], non_lo_so=False
+    )
     r = await rag.rispondi(None, "domanda")  # type: ignore[arg-type]
     assert r.non_lo_so

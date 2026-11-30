@@ -14,7 +14,22 @@ from skillup.db import Sessione, init_db
 from skillup.log import configura_log, traccia
 from skillup.models import Piano
 from skillup.rag import rispondi
-from skillup.schemas import DomandaChat, PianoOut, PianoProposto, RichiestaPiano, RispostaChat
+from skillup.schemas import (
+    DomandaChat,
+    PianoOut,
+    PianoProposto,
+    RichiestaPiano,
+    RispostaChat,
+)
+from fastapi.responses import PlainTextResponse
+
+from skillup.allenamento import genera_quiz, in_gift, valuta_risposta
+from skillup.schemas import (
+    QuizGenerato,
+    RichiestaQuiz,
+    RichiestaValutazione,
+    Valutazione,
+)
 
 
 @asynccontextmanager
@@ -42,7 +57,13 @@ async def latenza(
     t = perf_counter()
     risposta = await call_next(request)
     ms = round((perf_counter() - t) * 1000)
-    traccia("http", metodo=request.method, path=request.url.path, stato=risposta.status_code, ms=ms)
+    traccia(
+        "http",
+        metodo=request.method,
+        path=request.url.path,
+        stato=risposta.status_code,
+        ms=ms,
+    )
     return risposta
 
 
@@ -103,8 +124,27 @@ async def approva_piano(piano_id: int, s: Db) -> PianoOut:
     if p is None:
         raise HTTPException(404, "piano non trovato")
     if p.stato != "proposto":
-        raise HTTPException(409, f"si approva solo un piano proposto, questo è {p.stato}")
+        raise HTTPException(
+            409, f"si approva solo un piano proposto, questo è {p.stato}"
+        )
     p.stato = "approvato"
     await s.commit()
     traccia("piano.approvato", id=p.id)
     return _out(p)
+
+
+@app.post("/allenamento/quiz")
+async def crea_quiz(r: RichiestaQuiz, s: Db) -> QuizGenerato:
+    """L'esaminatore propone le domande. Le rivede una persona prima di usarle."""
+    return await genera_quiz(s, r.argomento, r.corso_id, r.n)
+
+
+@app.post("/allenamento/valuta")
+async def correggi(r: RichiestaValutazione, s: Db) -> Valutazione:
+    return await valuta_risposta(s, r.domanda, r.risposta, r.corso_id)
+
+
+@app.post("/allenamento/gift", response_class=PlainTextResponse)
+async def esporta_gift(quiz: QuizGenerato) -> str:
+    """Il quiz (anche corretto a mano) come testo GIFT, da importare in Moodle."""
+    return in_gift(quiz)

@@ -1,0 +1,26 @@
+[d01] DOMANDA: Perché si usa una build multi-stage in un Dockerfile?
+ATTESA: Per separare lo stage che compila (con gli strumenti di build) da quello che esegue: l'immagine finale contiene solo il necessario, quindi è più piccola e più sicura.
+DATA:   Si usa per separare la fase di build (compilatori, dipendenze di dev, tool) da quella di runtime, che parte da una base minima e copia solo gli artefatti necessari con `COPY --from=builder`. Risultato: immagine finale leggera (~50MB per il frontend contro ~200MB), senza toolchain e con minore superficie d'attacco. Per un'app frontend il pattern è Node builder → Nginx runtime, che elimina completamente Node dal runtime. Esempio: `FROM node:20-alpine AS builder` … `FROM nginx:1.27-alpine` + `COPY --from=builder /app/dist /usr/share/nginx/html`.
+
+[d02] DOMANDA: Quali strumenti dare a un subagent revisore di codice?
+ATTESA: Solo quelli necessari, in allowlist: per un revisore lettura e ricerca (Read, Grep, Glob), mai tutti gli strumenti né la scrittura.
+DATA:   Da revisore l'allowlist si ferma alla lettura: è un reviewer, non un correttore, e un presidio vieta la scrittura. Su OpenCode non si tolgono gli strumenti: si usa `permission` con `mode: subagent`, shell negata da regola con almeno un comando permesso:
+```
+edit: deny
+bash:
+  "*": deny
+  "git log*": allow
+```
+Con `bash: false`, `bash: deny` o solo `"*": deny` senza comandi permessi la shell viene tolta e il subagent non parte.
+
+[d05] DOMANDA: A cosa servono namespaces e cgroups in un container?
+ATTESA: I namespaces isolano ciò che il processo vede (processi, rete, file system); i cgroups limitano le risorse che può usare (CPU, memoria).
+DATA:   I namespaces isolano la visione delle risorse (filesystem, rete, processi, IPC, hostname): Docker ne usa uno per ciascuna risorsa isolata di ogni container. I cgroups (control groups) limitano e monitorano le risorse consumabili (CPU, RAM, I/O, rete). Senza namespaces non c'è isolamento; senza cgroups non c'è limite: insieme sono ciò che distingue un container da un semplice processo Linux.
+
+[d07] DOMANDA: Perché in una pipeline CI conviene usare la cache di Docker?
+ATTESA: Perché riusa i layer non cambiati tra una esecuzione e l'altra, così la build è più veloce e costa meno tempo di pipeline.
+DATA:   Perché il meccanismo `cache-from`/`cache-to: type=gha` memorizza i layer di build BuildKit tra le esecuzioni del workflow: con `mode=max` salva tutti i layer intermedi e li riusa nella build successiva se il digest dell'input è invariato. Risultato pratico: una build da 4 minuti scende a 30 secondi se hai modificato solo il codice e non le dipendenze. È il primo intervento per ottimizzare una pipeline Docker lenta, prima del multi-stage. Anche il cache mount npm (`--mount=type=cache,target=/root/.npm`) rende la seconda build significativamente più veloce perché `~/.npm` è cachata via BuildKit. Questo aiuta a mantenere il feedback loop corto (obiettivo: sotto i 5 minuti).
+
+[d08] DOMANDA: A cosa serve una skill in Claude Code?
+ATTESA: È una competenza riutilizzabile, con istruzioni scritte una volta, che l'agente carica quando serve invece di ripeterle ogni volta nel prompt.
+DATA:   Serve a confezionare una competenza riutilizzabile: così il lavoro fatto una volta serve su tutti i progetti.

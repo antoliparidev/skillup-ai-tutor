@@ -24,7 +24,9 @@ class RegistrazioneMancante(RuntimeError):
     """In replay manca la risposta registrata: è cambiato un prompt, un dato o il codice."""
 
 
-async def _con_registro(tipo: str, richiesta: Any, chiama: Callable[[], Awaitable[Any]]) -> Any:
+async def _con_registro(
+    tipo: str, richiesta: Any, chiama: Callable[[], Awaitable[Any]]
+) -> Any:
     if settings.llm_mode == "live":
         return await chiama()
     testo = json.dumps(richiesta, sort_keys=True, ensure_ascii=False)
@@ -44,7 +46,9 @@ async def embed(testi: list[str]) -> list[list[float]]:
     """Trasforma ogni testo in un vettore di numeri."""
 
     async def chiama() -> list[list[float]]:
-        r = await _client.embeddings.create(model=settings.modello_embedding, input=testi)
+        r = await _client.embeddings.create(
+            model=settings.modello_embedding, input=testi
+        )
         return [d.embedding for d in r.data]
 
     richiesta = {"modello": settings.modello_embedding, "testi": testi}
@@ -52,7 +56,9 @@ async def embed(testi: list[str]) -> list[list[float]]:
     return vettori
 
 
-async def strutturato[M: BaseModel](messaggi: list[dict[str, Any]], modello: type[M]) -> M:
+async def strutturato[M: BaseModel](
+    messaggi: list[dict[str, Any]], modello: type[M]
+) -> M:
     """Chiede al modello una risposta che rispetta lo schema Pydantic `modello`."""
 
     async def chiama() -> dict[str, Any]:
@@ -64,7 +70,11 @@ async def strutturato[M: BaseModel](messaggi: list[dict[str, Any]], modello: typ
         )
         return r.model_dump()
 
-    richiesta = {"modello": settings.modello_chat, "schema": modello.__name__, "msg": messaggi}
+    richiesta = {
+        "modello": settings.modello_chat,
+        "schema": modello.__name__,
+        "msg": messaggi,
+    }
     return modello.model_validate(await _con_registro("chat", richiesta, chiama))
 
 
@@ -80,7 +90,9 @@ async def chat_con_strumenti(
             tools=strumenti,  # type: ignore[arg-type]
         )
         messaggio = r.choices[0].message.model_dump(exclude_none=True)
-        messaggio.setdefault("content", "")  # con i tool_calls è None: Instructor lo vuole
+        messaggio.setdefault(
+            "content", ""
+        )  # con i tool_calls è None: Instructor lo vuole
         return {
             "messaggio": messaggio,
             "token": r.usage.total_tokens if r.usage else 0,
