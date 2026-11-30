@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "skillup": {
+      "command": "uv",
+      "args": ["run", "python", "-m", "skillup.mcp_server"]
+    }
+  }
+}
